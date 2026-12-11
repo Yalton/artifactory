@@ -67,16 +67,34 @@ func TestLoadSkipsInvalidDescriptor(t *testing.T) {
 	if len(mods) != 1 || mods[0].Name != "good" || mods[0].Repo != "good" || mods[0].Tag != "v0.1.0" {
 		t.Errorf("mods = %+v", mods)
 	}
-	if len(warns) != 1 || !strings.Contains(warns[0], "bad") {
+	if len(warns) != 2 || !strings.Contains(warns[0], "bad") || warns[1] != "1 of 2 repos skipped; they are not in the catalog" {
 		t.Errorf("warnings = %v", warns)
 	}
 }
 
-func TestLoadSkipsUntagged(t *testing.T) {
-	f := fake{tags: map[string][]string{"u": {"main"}}, files: map[string]string{"u": yamlFor("u")}}
+func TestLoadWarnsOnUntagged(t *testing.T) {
+	f := fake{
+		tags:  map[string][]string{"u": {"main"}, "good": {"v0.1.0"}},
+		files: map[string]string{"u": yamlFor("u"), "good": yamlFor("good")},
+	}
 	mods, warns, err := Load(context.Background(), f)
-	if err != nil || len(mods) != 0 || len(warns) != 0 {
-		t.Errorf("mods=%v warns=%v err=%v", mods, warns, err)
+	if err != nil || len(mods) != 1 || mods[0].Name != "good" {
+		t.Fatalf("mods=%v err=%v", mods, err)
+	}
+	want := []string{
+		"u: skipped, no vMAJOR.MINOR.PATCH tag (tag a release to add it to the catalog)",
+		"1 of 2 repos skipped; they are not in the catalog",
+	}
+	if strings.Join(warns, "\n") != strings.Join(want, "\n") {
+		t.Errorf("warnings = %q, want %q", warns, want)
+	}
+}
+
+func TestLoadNoSummaryWhenNothingSkipped(t *testing.T) {
+	f := fake{tags: map[string][]string{"good": {"v0.1.0"}}, files: map[string]string{"good": yamlFor("good")}}
+	_, warns, err := Load(context.Background(), f)
+	if err != nil || len(warns) != 0 {
+		t.Errorf("warns=%v err=%v", warns, err)
 	}
 }
 
@@ -117,7 +135,7 @@ func TestLoadSkipsRepoWhoseTagsFail(t *testing.T) {
 	if len(mods) != 1 || mods[0].Name != "good" {
 		t.Errorf("mods = %+v", mods)
 	}
-	if len(warns) != 1 || !strings.HasPrefix(warns[0], "broken: skipped, cannot list tags") {
+	if len(warns) != 2 || !strings.HasPrefix(warns[0], "broken: skipped, cannot list tags") || warns[1] != "1 of 2 repos skipped; they are not in the catalog" {
 		t.Errorf("warnings = %v", warns)
 	}
 }
