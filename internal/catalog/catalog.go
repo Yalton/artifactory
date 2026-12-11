@@ -54,9 +54,10 @@ func Latest(tags []string) (string, bool) {
 }
 
 // Load reads every repo's descriptor at its latest tag. Modules are sorted by
-// name. Repos with no semver tag are skipped silently; repos whose tags
-// cannot be listed, or whose descriptor is missing or invalid at the tag, are
-// skipped with a warning. Only a failure to list the repos is an error.
+// name. Repos with no semver tag, repos whose tags cannot be listed, and
+// repos whose descriptor is missing or invalid at the tag are skipped with a
+// warning each, followed by one summary warning with the skipped count. Only
+// a failure to list the repos is an error.
 func Load(ctx context.Context, p provider.Provider) ([]Module, []string, error) {
 	repos, err := p.List(ctx)
 	if err != nil {
@@ -72,6 +73,7 @@ func Load(ctx context.Context, p provider.Provider) ([]Module, []string, error) 
 		}
 		tag, ok := Latest(tags)
 		if !ok {
+			warnings = append(warnings, fmt.Sprintf("%s: skipped, no vMAJOR.MINOR.PATCH tag (tag a release to add it to the catalog)", repo))
 			continue
 		}
 		data, err := p.ReadFile(ctx, repo, tag, "module.yaml")
@@ -85,6 +87,9 @@ func Load(ctx context.Context, p provider.Provider) ([]Module, []string, error) 
 			continue
 		}
 		mods = append(mods, Module{Descriptor: d, Repo: repo, Tag: tag})
+	}
+	if skipped := len(repos) - len(mods); skipped > 0 {
+		warnings = append(warnings, fmt.Sprintf("%d of %d repos skipped; they are not in the catalog", skipped, len(repos)))
 	}
 	sort.SliceStable(mods, func(i, j int) bool { return mods[i].Name < mods[j].Name })
 	return mods, warnings, nil
