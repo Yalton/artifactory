@@ -19,7 +19,7 @@ It was built and tested with a local model: Ornith 1.5 (35B) in opencode.
 | arc (optional) | [github.com/Yalton/arc](https://github.com/Yalton/arc) | An architecture registry with agent hooks. When present, Artifactory registers each installed kit with it; arc then blocks edits inside kit files and checks wiring at commit time. |
 | Test harness | `tools/`, `tests/acceptance/` | Runs sandboxed trials of the local model against acceptance tests and checks the result. Only needed to develop the standard. |
 
-Ecosystems: `go`, `python` and `godot-csharp`. The library holds 13 Godot kits (settings, saves, transitions, console, crash reports, abilities, chat and so on), 4 Go kits and 3 Python kits; [CATALOG.md](CATALOG.md) lists them. List them live with `artifactory catalog --provider forgejo:repo.billbert.co/artifactory`, or plain `artifactory catalog` inside a project.
+Ecosystems: `go`, `python` and `godot-csharp`. The library holds 34 Godot kits (settings, saves, damage, loot, weather, procedural generation, netcode guards and so on), 4 Go kits and 3 Python kits; [CATALOG.md](CATALOG.md) lists them. List them live with `artifactory catalog --provider forgejo:repo.billbert.co/artifactory`, or plain `artifactory catalog` inside a project.
 
 ## Getting started
 
