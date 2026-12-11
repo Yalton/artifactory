@@ -155,6 +155,7 @@ concepts:
     summary: "Python tooling and acceptance cases that run sandboxed trials of a local model, plus recorded trial results. Only needed to develop the standard."
     paths: ["tools/**", "tests/**", "results/**"]
     kind: entrypoint
+    env: [ARTIFACTORY_MODEL_URL, ARC_SRC, ARTIFACTORY_BASELINE_README, ARTIFACTORY_GODOT, ARTIFACTORY_OPENCODE, USER, PATH]  # read only in tools/artifactory/config.py
     reason: "Evaluation of the standard is a separate concern from the shipped CLI. Run directly (python -m / pytest), never imported by the CLI, so it is an entry point."
   - id: samples
     name: Samples and fixtures

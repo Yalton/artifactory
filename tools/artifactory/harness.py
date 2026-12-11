@@ -39,6 +39,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
+from . import config as settings
 from .acceptance import AcceptanceTest, load_acceptance
 from .checks.go import go_env
 from .goproxy import build_goproxy
@@ -52,15 +53,11 @@ RESULTS = REPO / "results"
 GO_SAMPLES = REPO / "samples" / "go"
 GODOT_TEST = REPO / "tests" / "acceptance" / "godot-capsule-room"
 BD_FALLBACK = Path.home() / ".local" / "lib" / "node_modules" / "@beads" / "bd" / "bin" / "bd"
-DEFAULT_ARC_SRC = Path("/home/yalt/Documents/Projects/Tech/AI/arc")
 DENIAL_MARK = "do not edit it."  # the tail of arc's deny reason for a write inside an installed module
-BASELINE_README = Path("/data/fast/Projects/Tech/Games/Godot/Modules/README.md")
 
 MODEL = "agentbox/ornith-1.5-q4"
-LLAMA_URL = "http://192.168.50.174:8080/v1"
-OPENCODE = Path(os.environ.get("ARTIFACTORY_OPENCODE", Path.home() / ".opencode" / "bin" / "opencode"))
-GODOT_BINARY = Path(os.environ.get(
-    "ARTIFACTORY_GODOT", "/opt/fastapps/godot/application-4.7/Godot_v4.7-stable_mono_linux.x86_64"))
+OPENCODE = settings.opencode_binary()
+GODOT_BINARY = settings.godot_binary()
 NUGET_PACKAGES = Path.home() / ".nuget" / "packages"
 KIT_REMOTE = "git@repo.billbert.co:artifactory/"
 # Every spelling of the kit host a model might try, all served from the local mirrors.
@@ -189,7 +186,7 @@ def opencode_config(mcp: bool = False) -> dict:
             "agentbox": {
                 "npm": "@ai-sdk/openai-compatible",
                 "name": "Agentbox llama.cpp",
-                "options": {"baseURL": LLAMA_URL, "apiKey": "llama-cpp",
+                "options": {"baseURL": settings.model_url(), "apiKey": "llama-cpp",
                             "headerTimeout": 300000, "timeout": False},
                 "models": {
                     "ornith-1.5-q4": {
@@ -239,7 +236,7 @@ def _write_home(home: Path, mirrors: Path | None, mcp: bool = False) -> None:
 def _base_env(home: Path, bin_dir: Path, proxy: Path | None, pyindex: Path | None = None) -> dict[str, str]:
     env = {
         "HOME": str(home),
-        "USER": os.environ.get("USER", "trial"),
+        "USER": settings.user_name(),
         "PATH": f"{bin_dir}:{OPENCODE.parent}:/usr/local/bin:/usr/bin",
         "TMPDIR": "/tmp",
         "LANG": "C.UTF-8",
@@ -260,7 +257,7 @@ def _base_env(home: Path, bin_dir: Path, proxy: Path | None, pyindex: Path | Non
 def _tool_binds(mirrors: Path | None, proxy: Path | None, bin_dir: Path,
                 pyindex: Path | None = None) -> list[Path]:
     binds = [bin_dir, OPENCODE]
-    if GODOT_BINARY.is_file():
+    if GODOT_BINARY is not None and GODOT_BINARY.is_file():
         binds.append(GODOT_BINARY.parent)  # GodotSharp lives next to the binary
     if NUGET_PACKAGES.is_dir():
         binds.append(NUGET_PACKAGES)
@@ -314,7 +311,7 @@ def bd_run(project: Path, env: dict, *args) -> subprocess.CompletedProcess:
     if "HOME" not in env:  # never fall back to the user's HOME: bd would write ~/.beads there
         raise ValueError("bd_run needs HOME in env (see bd_env)")
     try:
-        return subprocess.run([str(bd_binary()), *args], cwd=project, env={"PATH": os.environ["PATH"], **env},
+        return subprocess.run([str(bd_binary()), *args], cwd=project, env={"PATH": settings.host_path(), **env},
                               capture_output=True, text=True, timeout=BD_TIMEOUT_S)
     except subprocess.TimeoutExpired:
         raise RuntimeError(f"bd {' '.join(args[:2])} timed out after {BD_TIMEOUT_S} s") from None
@@ -413,7 +410,10 @@ def prepare_trial(test: AcceptanceTest, index_md: str, trial_dir: Path, mirrors:
         _bd_setup(test, project, bin_dir, home, env, roadmap)
     # A script, never a symlink: a symlinked Godot deadlocks headless.
     launcher = bin_dir / "godot"
-    launcher.write_text(f'#!/bin/sh\nexec "{GODOT_BINARY}" "$@"\n')
+    if GODOT_BINARY is None:
+        launcher.write_text(f'#!/bin/sh\necho "godot: set {settings.GODOT_ENV} to the Godot .NET binary" >&2\nexit 127\n')
+    else:
+        launcher.write_text(f'#!/bin/sh\nexec "{GODOT_BINARY}" "$@"\n')
     launcher.chmod(0o755)
     return Trial(trial_dir, project, home, bin_dir, mirrors, proxy,
                  env, _tool_binds(mirrors, proxy, bin_dir, pyindex), base, pyindex)
@@ -515,15 +515,15 @@ def model_endpoints(url: str | None = None) -> list[tuple[str, int]]:
 
     These are the agent sandbox's only network destinations (the sandbox itself has no DNS).
     """
-    url = url or LLAMA_URL
+    url = url or settings.model_url()
     parts = urlsplit(url)
     if not parts.hostname:
-        raise RuntimeError(f"LLAMA_URL {url!r} has no host")
+        raise RuntimeError(f"{settings.MODEL_URL_ENV} {url!r} has no host")
     port = parts.port or (443 if parts.scheme == "https" else 80)
     try:
         infos = socket.getaddrinfo(parts.hostname, port, type=socket.SOCK_STREAM)
     except OSError as e:
-        raise RuntimeError(f"LLAMA_URL {url!r}: cannot resolve {parts.hostname!r}: {e}") from e
+        raise RuntimeError(f"{settings.MODEL_URL_ENV} {url!r}: cannot resolve {parts.hostname!r}: {e}") from e
     return list(dict.fromkeys((info[4][0], port) for info in infos))
 
 
@@ -964,8 +964,8 @@ def build_cli(out: Path) -> Path:
 
 
 def build_arc(out: Path, src: Path | None = None) -> Path:
-    """Build `arc` from its source tree (default $ARC_SRC, else the main checkout) into <out>/bin/arc."""
-    src = Path(src or os.environ.get("ARC_SRC") or DEFAULT_ARC_SRC)
+    """Build `arc` from its source tree (default $ARC_SRC) into <out>/bin/arc."""
+    src = Path(src) if src else settings.arc_src()
     binary = Path(out) / "bin" / "arc"
     binary.parent.mkdir(parents=True, exist_ok=True)
     r = subprocess.run(["go", "build", "-o", str(binary), "./cmd/arc"], cwd=src, capture_output=True, text=True)
@@ -1071,7 +1071,7 @@ def run_round(test_dir: Path, round_no: int, trials: int = 5, baseline: bool = F
             if not (mirrors / f"{name}.git").is_dir():
                 raise RuntimeError(f"no mirror at {mirrors / (name + '.git')}; run `artifactory mirror` first")
         if baseline:
-            index_md = BASELINE_README.read_text()
+            index_md = settings.baseline_readme().read_text()
         elif product:
             cli = build_cli(root)
             arc_bin = build_arc(root, arc_src) if arc else None

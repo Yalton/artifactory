@@ -7,6 +7,7 @@ import subprocess
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 import yaml
@@ -109,7 +110,7 @@ def test_trial_home_has_only_minimal_opencode_config(tmp_path, proxy):
     assert set(cfg["provider"]) == {"agentbox"}
     agentbox = cfg["provider"]["agentbox"]
     assert set(agentbox["models"]) == {"ornith-1.5-q4"}
-    assert agentbox["options"]["baseURL"] == "http://192.168.50.174:8080/v1"
+    assert agentbox["options"]["baseURL"] == os.environ["ARTIFACTORY_MODEL_URL"]
     for key in ("instructions", "plugin", "mcp", "agent", "command", "skills"):
         assert key not in cfg
     names = {p.name.lower() for p in trial.home.rglob("*")}
@@ -164,7 +165,8 @@ try:
 except OSError as e: print(type(e).__name__, f"{time.monotonic() - start:.2f}")
 """
 FAST_REFUSAL = ("ConnectionRefusedError", "PermissionError")  # tcp reset / EPERM from the output chain
-MODEL_HOST, MODEL_PORT = "192.168.50.174", 8080
+MODEL_URL = os.environ["ARTIFACTORY_MODEL_URL"]
+MODEL_HOST, MODEL_PORT = urlsplit(MODEL_URL).hostname, urlsplit(MODEL_URL).port or 80
 
 
 def _sandbox_run(cmd):
@@ -276,7 +278,7 @@ def test_checker_sandbox_ignores_allow_env_and_has_no_network(tmp_path, monkeypa
 
 def test_sandbox_allowlist_env_adds_endpoints(monkeypatch):
     monkeypatch.setenv("ARTIFACTORY_SANDBOX_ALLOW", "10.0.0.5:5555, [fd00::1]:443")
-    assert allowlist([("192.168.50.174", 8080)]) == [("192.168.50.174", 8080), ("10.0.0.5", 5555), ("fd00::1", 443)]
+    assert allowlist([("10.0.0.9", 8080)]) == [("10.0.0.9", 8080), ("10.0.0.5", 5555), ("fd00::1", 443)]
     rules = egress_ruleset(allowlist())
     assert "ip daddr 10.0.0.5 tcp dport 5555 accept" in rules
     assert "ip6 daddr fd00::1 tcp dport 443 accept" in rules
@@ -287,7 +289,7 @@ def test_sandbox_allowlist_env_adds_endpoints(monkeypatch):
 
 
 def test_model_endpoints_resolve_hostnames_on_the_host(monkeypatch):
-    assert harness.model_endpoints("http://192.168.50.174:8080/v1") == [("192.168.50.174", 8080)]
+    assert harness.model_endpoints("http://10.0.0.9:8080/v1") == [("10.0.0.9", 8080)]
     assert set(harness.model_endpoints("http://localhost:9000/v1")) <= {("127.0.0.1", 9000), ("::1", 9000)}
     assert harness.model_endpoints("http://localhost/v1")[0][1] == 80
     fake = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.1.2.3", 8080)),
@@ -300,7 +302,7 @@ def test_model_endpoints_unresolvable_host_names_llama_url(monkeypatch):
     def fail(*a, **k):
         raise socket.gaierror(-2, "Name or service not known")
     monkeypatch.setattr(harness.socket, "getaddrinfo", fail)
-    with pytest.raises(RuntimeError, match="LLAMA_URL 'http://nowhere.invalid:8080/v1'"):
+    with pytest.raises(RuntimeError, match="ARTIFACTORY_MODEL_URL 'http://nowhere.invalid:8080/v1'"):
         harness.model_endpoints("http://nowhere.invalid:8080/v1")
 
 
@@ -1087,8 +1089,8 @@ def test_export_failure_after_the_writing_phase_falls_back_to_the_brief(tmp_path
 def _workspace(tmp_path_factory, cli):
     if not harness.BD_FALLBACK.is_file() and shutil.which("bd") is None:
         pytest.skip("bd is not installed")
-    arc_src = Path(os.environ.get("ARC_SRC") or harness.DEFAULT_ARC_SRC)
-    if not arc_src.is_dir():
+    arc_src = Path(os.environ.get("ARC_SRC", ""))
+    if not os.environ.get("ARC_SRC") or not arc_src.is_dir():
         pytest.skip("arc source not found (set ARC_SRC)")
     tmp = tmp_path_factory.mktemp("ws")
     mirrors = _product_mirrors(tmp, LANTERN.modules)
@@ -1397,8 +1399,8 @@ def test_opencode_config_mcp_is_opt_in():
 
 @pytest.fixture(scope="module")
 def experiment_parts(tmp_path_factory, cli):
-    src = Path(os.environ.get("ARC_SRC") or harness.DEFAULT_ARC_SRC)
-    if not (src / "cmd" / "arc").is_dir():
+    src = Path(os.environ.get("ARC_SRC", ""))
+    if not os.environ.get("ARC_SRC") or not (src / "cmd" / "arc").is_dir():
         pytest.skip(f"no arc source at {src}")
     if not harness.BD_FALLBACK.is_file() and shutil.which("bd") is None:
         pytest.skip("bd is not installed")
