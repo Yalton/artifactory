@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Consumer: opencode `--model agentbox/ornith-1.5-q4`, server `http://192.168.50.174:8080/v1`, 128K context. No other model is a consumer.
+- Consumer: opencode `--model agentbox/ornith-1.5-q4`, server `http://MODEL_HOST:8080/v1`, 128K context. No other model is a consumer.
 - The model gets only the fixed prompt and `MODULES.md` (index with preamble). No AGENTS.md, skills or extra opencode config in a trial.
 - Five trials per test per round; a test passes at 4 of 5. Stop after 5 rounds even if not passed.
 - Descriptor file: `module.yaml` at each module root (my call; YAML per the spec's default).
@@ -20,7 +20,7 @@
 - Godot liveness marker: exactly `[<Name>Kit] live`, printed once per process with `GD.Print`, from initialisation or the required setup step.
 - Go module paths: `repo.billbert.co/artifactory/<name>`, version `v0.1.0` first, `go 1.24` in `go.mod`.
 - Foundation kits (final list, my call; PerfKit and BuildIdKit dropped to keep the index short): InputRemapKit, SettingsKit, CursorKit, DebugLogKit, DevConsoleKit, CrashKit, TransitionKit, RunSaveKit.
-- Kit repos: local clones at `/data/fast/Projects/Tech/Games/Godot/Modules/<Name>Kit`, remote `git@repo.billbert.co:yalt/<Name>Kit.git`. Push only the `stitchability` branch. Never push `main` in this plan.
+- Kit repos: local clones at `<GodotKits checkout>/<Name>Kit`, remote `git@repo.billbert.co:yalt/<Name>Kit.git`. Push only the `stitchability` branch. Never push `main` in this plan.
 - Paid Claude work in this plan is pre-approved. Running a trial must never call a paid model.
 - Git policy: commit steps in this repo run only if the operator approved commits for this execution (ask at handoff); otherwise leave changes staged and say so.
 
@@ -204,7 +204,7 @@
 - Create: `results/godot-capsule-room/baseline/REPORT.md`
 
 - [ ] **Step 1: Mirror the kits at `main`** with `artifactory mirror`.
-- [ ] **Step 2: Run** `artifactory round tests/acceptance/godot-capsule-room --round 0 --baseline --trials 5`. In baseline mode, the index is `/data/fast/Projects/Tech/Games/Godot/Modules/README.md` copied in as `MODULES.md`, and the unmodified check compares against `main`.
+- [ ] **Step 2: Run** `artifactory round tests/acceptance/godot-capsule-room --round 0 --baseline --trials 5`. In baseline mode, the index is `<GodotKits checkout>/README.md` copied in as `MODULES.md`, and the unmodified check compares against `main`.
 - [ ] **Step 3: Write the baseline report.** For each trial, record the scripted check results, then judge by reading the tree: which kits it installed, how it installed them, whether it wired them, and whether it edited them. Note where its failures match InNetwork's. Keep it under 500 words.
 - [ ] **Step 4: Commit** `REPORT.md` — `docs: record Godot baseline`.
 
@@ -228,8 +228,8 @@ Repeat for each of the eight kits, in its local clone:
 - [ ] **Step 3: Write `module.yaml`** with `liveness: "prints [<Name>Kit] live at startup"`, and the README changes. `setup` lists the exact `project.godot` autoload line, or the init call. Keep it as short as the kit allows.
 - [ ] **Step 4: Verify.**
   - `uv run --project tools artifactory validate <kit>` passes.
-  - `cd /data/fast/Projects/Tech/Games/Godot/Modules/<Name>Kit.demo && dotnet build && godot --headless --path . -- --smoke` exits 0, and the output contains the marker.
-  - After all eight kits are done, run `/data/fast/Projects/Tech/Games/Godot/Modules/tools/verify-library.sh` with the eight kits on `stitchability`. Expected: clean.
+  - `cd <GodotKits checkout>/<Name>Kit.demo && dotnet build && godot --headless --path . -- --smoke` exits 0, and the output contains the marker.
+  - After all eight kits are done, run `<GodotKits checkout>/tools/verify-library.sh` with the eight kits on `stitchability`. Expected: clean.
 - [ ] **Step 5:** Commit in the kit repo with message `feat: stitchability descriptor, liveness marker, submodule-only install`, then `git push -u origin stitchability`.
 
 ### Task 8: Revision rounds (repeat for N = 1..5)

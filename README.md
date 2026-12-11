@@ -7,6 +7,8 @@ Artifactory lets coding agents reuse code instead of rewriting it. It has three 
 
 It was built and tested with a local model: Ornith 1.5 (35B) in opencode.
 
+**The kits: [CATALOG.md](CATALOG.md)** lists every kit in the library, by ecosystem, with what each one replaces. The kit repositories live on a private Forgejo instance, so the catalog is readable here but the kits themselves are not installable without access to it.
+
 ## The pieces
 
 | Piece | Where | What it does |
@@ -17,7 +19,7 @@ It was built and tested with a local model: Ornith 1.5 (35B) in opencode.
 | arc (optional) | [github.com/Yalton/arc](https://github.com/Yalton/arc) | An architecture registry with agent hooks. When present, Artifactory registers each installed kit with it; arc then blocks edits inside kit files and checks wiring at commit time. |
 | Test harness | `tools/`, `tests/acceptance/` | Runs sandboxed trials of the local model against acceptance tests and checks the result. Only needed to develop the standard. |
 
-Ecosystems: `go`, `python` and `godot-csharp`. The library holds 8 Godot kits (settings, saves, transitions, console, crash reports and so on), 4 Go kits and 3 Python kits. List them with `artifactory catalog --provider forgejo:repo.billbert.co/artifactory`, or plain `artifactory catalog` inside a project.
+Ecosystems: `go`, `python` and `godot-csharp`. The library holds 8 Godot kits (settings, saves, transitions, console, crash reports and so on), 4 Go kits and 3 Python kits; [CATALOG.md](CATALOG.md) lists them. List them live with `artifactory catalog --provider forgejo:repo.billbert.co/artifactory`, or plain `artifactory catalog` inside a project.
 
 ## Getting started
 

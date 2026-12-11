@@ -18,7 +18,7 @@
 - A module's version is the git tag `v<version>`. "Latest" means the highest semver tag. Untagged repos are not modules. `publish` never moves an existing tag.
 - The CLI never calls a model and never stores secrets. The Forgejo token comes from `FORGEJO_TOKEN`, or else from the `token` of the default login in `~/.config/tea/config.yml`.
 - `MODULES.md` rendered by the CLI must match, byte for byte, what the Python `build_index(..., index_preamble(eco))` produces for the same descriptors (golden files, Task 4).
-- Code style follows arc (`/home/yalt/Documents/Projects/Tech/AI/arc/cmd/arc/main.go`, `output.go`): table-driven tests, small packages, doc comments on exported names.
+- Code style follows arc (`<arc checkout>/cmd/arc/main.go`, `output.go`): table-driven tests, small packages, doc comments on exported names.
 - Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Run the Go tests with `go test ./...` from the repository root. Run the Python tests with `uv run --project tools pytest tools/tests -q`.
 
@@ -159,7 +159,7 @@
     - `add NAME... [--project DIR]` puts modules in scope without installing them. It exits 1 on an unknown name or an ecosystem mismatch, then runs `index`.
     - `index [--project DIR] [--modules-only]` writes `MODULES.md`, and the `AGENTS.md` block unless `--modules-only` is set. Descriptors come from the catalog at the latest tag for each module in scope.
 
-- [ ] **Step 1: Capture the golden files from the Python code while it still exists.** Write a throwaway script in the scratchpad. It loads the 8 kit descriptors from `results/mirrors/<Kit>.git` at `main` (the main checkout's mirrors, `/data/fast/Projects/Tech/AI/Artifactory/results/mirrors`), and all 4 `samples/go` descriptors. It writes `build_index(ds, index_preamble(eco))` to the two golden files. Commit the golden files only.
+- [ ] **Step 1: Capture the golden files from the Python code while it still exists.** Write a throwaway script in the scratchpad. It loads the 8 kit descriptors from `results/mirrors/<Kit>.git` at `main` (the main checkout's mirrors, `<main checkout>/results/mirrors`), and all 4 `samples/go` descriptors. It writes `build_index(ds, index_preamble(eco))` to the two golden files. Commit the golden files only.
 - [ ] **Step 2: Write the failing tests.**
   - `TestRenderMatchesPythonGolden`, for both ecosystems: load the same descriptors through `descriptor.Load` (kits from `internal/testdata/kits`, Go from `samples/go`) and compare `Render` output with the golden file byte for byte.
   - `TestWriteAgentsBlockIsIdempotent`: run it twice on a file holding `# Mine\n\ntext\n`. The user text is kept and exactly one block remains.
@@ -305,7 +305,7 @@ This task changes things outside the repository. It pushes tags and creates repo
 - Modify: `standard/profiles/go.md` (state that Go modules live in the org and are published with `artifactory publish`)
 - Modify: `docs/specs/2026-11-02-artifactory-cli-design.md` only if a fact in it turns out wrong
 
-- [ ] **Step 1:** For each of the 8 kits in `/data/fast/Projects/Tech/Games/Godot/Modules/<Kit>`:
+- [ ] **Step 1:** For each of the 8 kits in `<GodotKits checkout>/<Kit>`:
   - confirm `main` equals `origin/main` and `module.yaml` says `version: 0.1.0`;
   - then `git tag v0.1.0 && git push origin v0.1.0`.
   - Do not use `publish` here. The kits' `test` commands need sibling demo projects, so tag them by hand.

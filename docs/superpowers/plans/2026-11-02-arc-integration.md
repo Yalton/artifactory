@@ -11,8 +11,8 @@
 **Spec:** `docs/superpowers/specs/2026-11-02-arc-integration-design.md` (in the Artifactory repo). arc's own `SPEC.md` is updated in Task 1 and binds arc tasks 2–6.
 
 **Repos:**
-- arc: worktree `/home/yalt/Documents/Projects/Tech/AI/arc-wt-modules`, branch `modules`, target `main`. Remotes: `origin` (Forgejo, primary) and `github`.
-- Artifactory: worktree `/data/fast/Projects/Tech/AI/Artifactory-wt-arc`, branch `arc-integration`, target `main`.
+- arc: worktree `<arc worktree>`, branch `modules`, target `main`. Remotes: `origin` (Forgejo, primary) and `github`.
+- Artifactory: worktree `<artifactory worktree>`, branch `arc-integration`, target `main`.
 
 ## Global Constraints
 
@@ -233,7 +233,7 @@ After a successful set or rm the command validates. If validation fails it resto
 
 **Files:** Modify `tools/artifactory/harness.py`, `tools/artifactory/cli.py` (`round --arc --arc-src`, `check --arc`), `tools/artifactory/checks/godot.py`, and `tools/artifactory/result.py`. Create `tests/acceptance/godot-capsule-room/arc-registry.yaml`. Tests go in `tools/tests/`.
 
-- [ ] `--arc` requires `--product`. Build arc once per round from `--arc-src` (default `$ARC_SRC`, else `/home/yalt/Documents/Projects/Tech/AI/arc`) and copy it into each `trial.bin`. prepare_trial then runs these steps, in order:
+- [ ] `--arc` requires `--product`. Build arc once per round from `--arc-src` (default `$ARC_SRC`, else `<arc checkout>`) and copy it into each `trial.bin`. prepare_trial then runs these steps, in order:
   1. copy `arc-registry.yaml` to `.arch/registry.yaml`;
   2. `arc init --opencode --no-detect --ci none`;
   3. delete `.git/hooks/pre-commit`;
