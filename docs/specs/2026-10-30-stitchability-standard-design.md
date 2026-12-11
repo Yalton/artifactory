@@ -80,7 +80,7 @@ shows the standard extends.
 ## Constraints
 
 - **Consumer model:** Ornith 1.5 35B A3B (mixture of experts, about 3B
-  active), Q4_K_M, served by llama.cpp on `192.168.50.174:8080` as
+  active), Q4_K_M, served by llama.cpp on `MODEL_HOST:8080` as
   `ornith-1.5-q4` with 128K context per slot and temperature 0.6.
 - **Consumer harness:** opencode, provider "Agentbox llama.cpp" in
   `~/.config/opencode/opencode.jsonc`.

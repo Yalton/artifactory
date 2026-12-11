@@ -55,4 +55,4 @@ Is the probe fair on each point?
 4. **`tools/artifactory/index.py`.** Render each descriptor's `setup:` lines under its install command in MODULES.md, so kit setup steps reach the model without it having to read every README.
 5. **Probe, optional (borderline C).** When several Node3D are in `player` and exactly one is an ancestor of all the others, test that one. The prompt doesn't say "only", so t3's solution is arguably correct. If you'd rather not change the checker, item 2's "only the body" line covers this case.
 
-Scratch reproductions are in `/data/fast/state/tmp/claude-1000/r3rev/` (t1, t1b, t2, t3). No files under the repo were changed.
+Scratch reproductions are in a scratch directory (t1, t1b, t2, t3). No files under the repo were changed.

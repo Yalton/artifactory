@@ -89,7 +89,7 @@ You can also leave this to the agent (step 6): the skill and the MCP tools let i
 
 ## 6. Point the agent at it
 
-**opencode with Ornith.** Put this in `opencode.json` at the project root, or in `~/.config/opencode/opencode.json`. The `baseURL` and model id are the home llama.cpp server's; point them at your own OpenAI-compatible server if it differs:
+**opencode with Ornith.** Put this in `opencode.json` at the project root, or in `~/.config/opencode/opencode.json`. The `baseURL` and model id are examples; point them at your own OpenAI-compatible server if it differs:
 
 ```json
 {
@@ -99,7 +99,7 @@ You can also leave this to the agent (step 6): the skill and the MCP tools let i
     "agentbox": {
       "npm": "@ai-sdk/openai-compatible",
       "name": "Ornith (llama.cpp)",
-      "options": { "baseURL": "http://192.168.50.174:8080/v1", "apiKey": "llama-cpp", "timeout": false },
+      "options": { "baseURL": "http://MODEL_HOST:8080/v1", "apiKey": "llama-cpp", "timeout": false },
       "models": {
         "ornith-1.5-q4": { "name": "Ornith 1.5", "tool_call": true, "reasoning": true,
                            "limit": { "context": 131072, "output": 32768 } }
