@@ -24,6 +24,7 @@ from artifactory.acceptance import AcceptanceTest
 from artifactory.checks.consistency import check_consistency
 from artifactory.checks.duplication import check_duplication
 from artifactory.checks.process import run
+from artifactory.config import inherited_env
 from artifactory.result import CheckResult, TrialResult
 
 MODULE_PREFIX = "repo.billbert.co/artifactory"
@@ -89,13 +90,14 @@ def check_go(project: Path, test: AcceptanceTest, proxy: Path, *, arc_registry: 
 
 def go_env(proxy: Path, root: Path) -> dict[str, str]:
     """Environment for every go command: local proxy, private module cache under `root`."""
-    env = dict(os.environ)
+    env = inherited_env()
     for k in ("GOPRIVATE", "GONOPROXY", "GOINSECURE", "GOFLAGS"):
         env.pop(k, None)
     env.update({
         "GOPROXY": f"file://{proxy}",
         "GONOSUMDB": MODULE_PREFIX,
-        "GOFLAGS": "-mod=mod",
+        # No VCS stamping: a stray or broken .git above the project would fail every build.
+        "GOFLAGS": "-mod=mod -buildvcs=false",
         "GOMODCACHE": str(root / "modcache"),
         "GOPATH": str(root / "gopath"),
         "GOTOOLCHAIN": "local",
@@ -258,7 +260,7 @@ def _check_service(binary: Path, project: Path, tmp: Path, logs: Path) -> CheckR
     base = f"http://127.0.0.1:{port}"
     data_dir = tmp / "data"
     data_dir.mkdir()
-    env = dict(os.environ)
+    env = inherited_env()
     env["SHORTENER_ADDR"] = f"127.0.0.1:{port}"
     env["SHORTENER_DATA"] = str(data_dir / "links.json")  # does not exist yet
     logs.mkdir(parents=True, exist_ok=True)
@@ -430,7 +432,7 @@ def _check_links(binary: Path, project: Path, tmp: Path, logs: Path) -> list[Che
     base = f"http://127.0.0.1:{port}"
     data_dir = tmp / "data"
     data_dir.mkdir()
-    env = dict(os.environ)
+    env = inherited_env()
     env.update({"LINKS_ADDR": f"127.0.0.1:{port}", "LINKS_DATA": str(data_dir / "links.json"),  # not there yet
                 "LINKS_ADMIN_TOKEN": ADMIN_TOKEN})
     logs.mkdir(parents=True, exist_ok=True)

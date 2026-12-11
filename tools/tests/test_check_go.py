@@ -1,6 +1,7 @@
 import os
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -55,6 +56,17 @@ def test_reference_solution_passes_all(tmp_path, proxy):
     assert {c.name for c in result.checks} == ALL_CHECKS
     assert failing(result) == set(), result.to_json()
     assert result.passed
+
+
+def test_broken_git_dir_above_the_project_does_not_break_the_build(tmp_path, proxy, monkeypatch):
+    # A stray .git above the trial (seen in a shared TMPDIR) made go's VCS
+    # stamping fail every build with "error obtaining VCS status".
+    outer = tmp_path / "outer"
+    (outer / ".git" / "info").mkdir(parents=True)
+    monkeypatch.setattr(tempfile, "tempdir", str(outer))
+    project = make_project(outer, proxy)
+    result = check_go(project, TEST, proxy)
+    assert failing(result) == set(), result.to_json()
 
 
 def test_input_project_not_modified(tmp_path, proxy):
